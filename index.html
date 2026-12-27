@@ -8,8 +8,8 @@ h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px soli
 input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
 .card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
 </style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><form id="login"><label>Identifiant<input id="u" autocapitalize="none" autocomplete="username"></label><label>Mot de passe<input id="p" type="password"></label><button>Se connecter</button>
-<label>Pour créer un compte : code d’invitation<input id="invite" autocapitalize="none"></label><button type="button" id="signup">Créer mon compte</button></form><form id="perso"><label>Autre barber : collez votre lien Google (/exec)<input id="exec" autocapitalize="none"></label><button>Utiliser mon compte Google</button></form><p id="msg" role="status"></p>
-<div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
+<label>Pour créer un compte : code d’invitation<input id="invite" autocapitalize="none"></label><label>Confirmez le mot de passe (création de compte)<input id="p2" type="password"></label><p id="msg" role="status" style="color:#b32d2d"></p><button type="button" id="signup">Créer mon compte</button></form><p><a href="aide.html" style="color:#006039">Nouveau ? Commencez ici</a></p><form id="perso"><label>Nouveau ?<input id="exec" autocapitalize="none" placeholder="Collez votre lien Google (/exec)"></label><button>Utiliser mon compte Google</button></form>
+<p id="info" role="status"></p><div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label><button>Ajouter ce jour</button></form><div id="dispos"></div>
 <h2>Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#006039"></a></p><button type="button" id="logout">Se déconnecter</button>
 <h2>À relancer</h2><div id="relances"></div></div><script src="config.js"></script><script>
@@ -27,7 +27,7 @@ async function call(q){
   try{const r=await api({...cred,...q});
     if(r.error){$('msg').textContent=r.error;return}
     try{localStorage.setItem('clncompte'+sid,JSON.stringify(cred))}catch(e){}
-    $('login').hidden=$('perso').hidden=true;$('app').hidden=false;$('msg').textContent='';
+    $('login').hidden=$('perso').hidden=true;$('info').after($('msg'));$('perso').previousElementSibling.hidden=true;$('app').hidden=false;$('msg').textContent='';
     const pr=r.profil,v={nom:pr.nom,adresse:pr.adresse,ps:pr.prix.salon,pd:pr.prix.domicile,ds:pr.duree.salon,dd:pr.duree.domicile};
     for(const k in v)$('x_'+k).value=v[k];
     $('lien').href=$('lien').textContent=new URL('reserver.html?'+(sid?'s='+sid+'&':'')+'b='+pr.u,location.href).href;
@@ -44,9 +44,10 @@ async function call(q){
     r.relances.forEach(x=>card('relances',x.nom+' · '+x.tel,'Envoyer le SMS',()=>setTimeout(()=>confirm('SMS envoyé ?')&&call({action:'relance',tel:x.tel}),1000),'sms:'+x.tel+'&body='+encodeURIComponent('tu veux pas venir remettre tout ça au propre?🤷🏻 (Répondez STOP pour ne plus recevoir ces messages)')));
   }catch(e){$('msg').textContent='Connexion impossible.'}
 }
+if(sid)$('invite').parentElement.hidden=true;
 const creds=()=>cred={u:$('u').value.trim().toLowerCase(),p:$('p').value};
 $('login').onsubmit=e=>{e.preventDefault();creds();call({action:'list'})};
-$('signup').onclick=()=>{creds();call({action:'signup',invite:$('invite').value.trim()})};
+$('signup').onclick=()=>{if($('p').value!==$('p2').value){$('msg').textContent='les deux mots de passes ne sont pas identiques';$('msg').scrollIntoView({block:'center'});return}creds();call({action:'signup',invite:$('invite').value.trim()})};
 $('perso').onsubmit=e=>{e.preventDefault();const m=$('exec').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);if(m)location.search='?s='+m[1];else $('msg').textContent='Ce lien n’est pas valide.'};
 $('reg').onsubmit=e=>{e.preventDefault();const q={action:'reglages'};for(const k of ['nom','adresse','ps','pd','ds','dd'])q[k]=$('x_'+k).value;call(q)};
 $('logout').onclick=()=>{try{localStorage.removeItem('clncompte'+sid)}catch(e){}location.reload()};

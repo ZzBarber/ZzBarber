@@ -1,0 +1,79 @@
+
+const P = PropertiesService.getScriptProperties();
+const min = t => +t.slice(0,2)*60 + +t.slice(3);
+const hm = m => ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2);
+const all = prefix => Object.entries(P.getProperties()).filter(e=>e[0].startsWith(prefix)).map(e=>({...JSON.parse(e[1]),id:e[0]}));
+const date = (d,f) => Utilities.formatDate(d,'Europe/Paris',f);
+const now = () => date(new Date(),'yyyy-MM-dd HH:mm');
+const save = (k,v) => P.setProperty(k, JSON.stringify(v));
+const hash = s => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s));
+
+function slots(u,a,lieu){
+  const rdv = all('r_'+u+'_'), out = {};
+  all('d_'+u+'_').forEach(d=>{
+    for(let m=min(d.debut); m+a.duree[lieu]<=min(d.fin); m+=15){
+      if(d.date+' '+hm(m) <= now()) continue;
+      if(rdv.some(r=>r.date===d.date && m<min(r.heure)+a.duree[r.lieu] && min(r.heure)<m+a.duree[lieu])) continue;
+      (out[d.date]=out[d.date]||[]).push(hm(m));
+    }
+  });
+  return out;
+}
+
+function signup(u,q){
+  if(P.getProperty('first')) return 'Un compte existe déjà sur ce script.';
+  if(!/^[a-z0-9-]{3,30}$/.test(u) || String(q.p).length<8) return 'Identifiant : 3 lettres minimum. Mot de passe : 8 caractères minimum.';
+  if(P.getProperty('a_'+u)) return 'Cet identifiant est déjà pris.';
+  const salt = Utilities.getUuid();
+  save('a_'+u, {salt, hash:hash(salt+q.p), nom:u, adresse:'', prix:{salon:15,domicile:25}, duree:{salon:45,domicile:75}});
+  if(!P.getProperty('first')){ // le 1er compte récupère les anciennes données
+    P.setProperty('first',u);
+    Object.entries(P.getProperties()).forEach(([k,v])=>{
+      const m = k.match(/^([rds])_([^_]+)$/);
+      if(m){ P.setProperty(m[1]+'_'+u+'_'+m[2], v); P.deleteProperty(k); }
+    });
+  }
+}
+
+function handle(q){
+  const client = q.action==='slots' || q.action==='book';
+  const u = String(q.u || (client && P.getProperty('first')) || '').toLowerCase().trim();
+  if(q.action==='signup'){ const error = signup(u,q); if(error) return {error}; }
+  const a = JSON.parse(P.getProperty('a_'+u) || 'null');
+  const lieu = q.lieu==='domicile'?'domicile':'salon';
+  if(client){
+    if(!a) return {error:'Lien de réservation invalide.'};
+    if(q.action==='slots') return {slots:slots(u,a,lieu), prix:a.prix, nom:a.nom};
+    const nom = String(q.nom||'').trim().slice(0,60), tel = String(q.tel||'').replace(/[^\d+]/g,'');
+    const adresse = String(q.adresse||'').trim().slice(0,200);
+    if(!nom || tel.length<10 || tel.length>15 || (lieu==='domicile'&&!adresse)) return {error:'Vérifiez vos informations.'};
+    if(!(slots(u,a,lieu)[q.date]||[]).includes(q.heure)) return {error:'Ce créneau n’est plus libre.'};
+    if(all('r_'+u+'_').filter(r=>r.tel===tel && r.date+' '+r.heure>now()).length>=2) return {error:'Vous avez déjà 2 rendez-vous à venir.'};
+    save('r_'+u+'_'+Utilities.getUuid(), {nom,tel,date:q.date,heure:q.heure,lieu,adresse:lieu==='domicile'?adresse:'',ok:!!q.ok});
+    return {adresse: lieu==='salon'?a.adresse:adresse, prix:a.prix[lieu]};
+  }
+  const cache = CacheService.getScriptCache(), fails = +cache.get('f_'+u)||0;
+  if(fails>=10) return {error:'Trop d’essais. Réessayez dans 15 minutes.'};
+  if(!a || hash(a.salt+q.p)!==a.hash){ cache.put('f_'+u, String(fails+1), 900); return {error:'Identifiant ou mot de passe incorrect.'}; }
+  if(q.action==='reglages'){
+    const n = (v,d) => +v>0 ? +v : d;
+    Object.assign(a, {nom:String(q.nom||u).slice(0,60), adresse:String(q.adresse||'').slice(0,200),
+      prix:{salon:n(q.ps,a.prix.salon), domicile:n(q.pd,a.prix.domicile)},
+      duree:{salon:n(q.ds,a.duree.salon), domicile:n(q.dd,a.duree.domicile)}});
+    save('a_'+u,a);
+  }
+  if(q.action==='dispo') save('d_'+u+'_'+q.date, {date:q.date,debut:q.debut,fin:q.fin});
+  if(q.action==='delete' && (q.id.startsWith('r_'+u+'_') || q.id.startsWith('d_'+u+'_'))) P.deleteProperty(q.id);
+  if(q.action==='relance') save('s_'+u+'_'+q.tel, {le:now()});
+  const rdv = all('r_'+u+'_'), today = now().slice(0,10), last = {}, sent = P.getProperties();
+  rdv.forEach(r=>{ if(!last[r.tel]||r.date>last[r.tel].date) last[r.tel]=r; });
+  const limit = date(new Date(Date.now()-31*864e5),'yyyy-MM-dd');
+  const relances = Object.values(last).filter(r=>{ const s=sent['s_'+u+'_'+r.tel]; return r.ok && r.date<limit && !(s && JSON.parse(s).le>r.date); });
+  return {profil:{u,nom:a.nom,adresse:a.adresse,prix:a.prix,duree:a.duree}, rdv:rdv.filter(r=>r.date>=today), dispos:all('d_'+u+'_').filter(d=>d.date>=today), relances};
+}
+
+function doPost(e){
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try{ return ContentService.createTextOutput(JSON.stringify(handle(JSON.parse(e.postData.contents)))).setMimeType(ContentService.MimeType.JSON); }
+  finally{ lock.releaseLock(); }
+}

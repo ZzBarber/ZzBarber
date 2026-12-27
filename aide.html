@@ -1,0 +1,21 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClnBarber</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:16px;background:#fff;color:#14211b;font:16px/1.4 -apple-system,sans-serif;color-scheme:light}
+h1 b{color:#006039}h2{margin-top:28px;border-bottom:3px solid #006039}input,select,button,.btn{width:100%;font:inherit;color:#14211b;background:#fff;border:1px solid #b9cdc3;border-radius:14px;padding:12px;margin-top:6px;min-height:48px}
+button,.btn{color:#fff;background:#006039;border-color:#006039;font-weight:600;display:block;text-align:center;text-decoration:none}label{display:block;margin-top:12px}input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.card{background:#eef5f1;border-left:4px solid #006039;border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere}[hidden]{display:none}body{background:#eef1f0;padding-top:0}
+body::before{content:"";display:block;height:10px;margin:0 -16px 16px;background:repeating-linear-gradient(-45deg,#006039 0 12px,#fff 12px 24px)}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800}
+h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px solid #cfd8d5;padding-bottom:4px}h3{font-size:1.3rem;text-transform:capitalize;margin:18px 0 0}
+input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
+.card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
+</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><b>Cln</b>Barber</h1><h2>Installer en 5 étapes</h2>
+<div class="card">1. Copiez le code.<button id="copy" disabled>Copier le code</button></div>
+<div class="card">2. Ouvrez Google Apps Script, créez un projet, effacez tout, collez, puis enregistrez.<a class="btn" href="https://script.google.com/home/projects/create" target="_blank">Ouvrir Google</a></div>
+<div class="card">3. Déployer &gt; Nouveau déploiement &gt; roue dentée &gt; Application Web. Exécuter en tant que : Moi. Accès : Tout le monde. Autorisez.</div>
+<div class="card">4. Copiez le lien qui finit par /exec et collez-le ici.<form id="f"><input id="exec" autocapitalize="none" required><button>Continuer</button></form><p id="msg" role="status"></p></div>
+<div class="card">5. Sur la page suivante, ajoutez-la à l’écran d’accueil (Partager), puis créez votre compte.</div>
+<script>
+const $=i=>document.getElementById(i);let code='';
+fetch('code.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{code=t;$('copy').disabled=false}).catch(()=>$('msg').textContent='Code introuvable, rechargez la page.');
+$('copy').onclick=()=>navigator.clipboard.writeText(code).then(()=>$('copy').textContent='Code copié ✓');
+$('f').onsubmit=e=>{e.preventDefault();const m=$('exec').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);if(m)location.href='index.html?s='+m[1];else $('msg').textContent='Ce lien n’est pas valide.'};
+</script></body></html>
