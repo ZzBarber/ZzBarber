@@ -2,7 +2,7 @@
 <style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:16px;background:#000;color:#f7f7f7;font:16px/1.4 -apple-system,sans-serif;color-scheme:dark}
 h1 b{color:#e1212f}h2{margin-top:28px;border-bottom:3px solid #e1212f}input,select,button,.btn{width:100%;font:inherit;color:#fff;background:#151515;border:1px solid #333;border-radius:14px;padding:12px;margin-top:6px;min-height:48px}
 button,.btn{background:#e1212f;font-weight:600;display:block;text-align:center;text-decoration:none}label{display:block;margin-top:12px}input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.card{background:#151515;border-left:4px solid #e1212f;border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere}[hidden]{display:none}</style></head><body><h1><b>Zz</b>Barber</h1><form id="login"><label>Code pro<input id="code" type="password"></label><button>Entrer</button></form><p id="msg" role="status"></p>
-<div id="app" hidden><h2>Rendez-vous</h2><div id="rdv"></div>
+<div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label><button>Ajouter ce jour</button></form><div id="dispos"></div>
 <h2>À relancer</h2><div id="relances"></div></div><script src="config.js"></script><script>
 const $=i=>document.getElementById(i);
@@ -20,7 +20,13 @@ async function call(q){
     $('login').hidden=true;$('app').hidden=false;$('msg').textContent='';
     for(const k of ['rdv','dispos','relances'])$(k).replaceChildren();
     const sort=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
-    r.rdv.sort(sort).forEach(x=>card('rdv',fr(x.date)+' '+x.heure+' · '+x.nom+' · '+x.tel+(x.adresse?' · chez lui : '+x.adresse:''),'Annuler ce rendez-vous',()=>confirm('Annuler ?')&&call({action:'delete',id:x.id})));
+    let jour='';
+    r.rdv.sort(sort).forEach(x=>{
+      if(x.date!==jour){jour=x.date;const h=document.createElement('h3');h.textContent=fr(jour);$('rdv').append(h)}
+      card('rdv',x.heure+' · '+x.nom+' · '+x.tel+(x.adresse?' · à domicile : '+x.adresse:' · chez moi'),'Envoyer la confirmation',null,'sms:'+x.tel+'&body='+encodeURIComponent('votre rendez-vous est pris le '+fr(x.date)+' a '+x.heure+'👌🏻'));
+      const c=document.createElement('button');c.textContent='Annuler';c.style.background='#333';c.onclick=()=>confirm('Annuler ?')&&call({action:'delete',id:x.id});$('rdv').lastChild.append(c);
+    });
+    if(!r.rdv.length)$('rdv').textContent='Aucun rendez-vous à venir.';
     r.dispos.sort(sort).forEach(x=>card('dispos',fr(x.date)+' de '+x.debut+' à '+x.fin,'Retirer',()=>call({action:'delete',id:x.id})));
     r.relances.forEach(x=>card('relances',x.nom+' · '+x.tel,'Envoyer le SMS',()=>setTimeout(()=>confirm('SMS envoyé ?')&&call({action:'relance',tel:x.tel}),1000),'sms:'+x.tel+'&body='+encodeURIComponent('tu veux pas venir remettre tout ça au propre?🤷🏻 (Répondez STOP pour ne plus recevoir ces messages)')));
   }catch(e){$('msg').textContent='Connexion impossible.'}

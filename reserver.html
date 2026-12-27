@@ -26,7 +26,7 @@ $('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;
   try{const q={action:'book',ok:$('ok').checked};for(const k of ['lieu','adresse','date','heure','nom','tel'])q[k]=$(k).value;
   const r=await api(q);
   if(r.error)$('msg').textContent=r.error;
-  else{$('f').hidden=true;$('msg').textContent='Réservé ! '+fr(q.date)+' à '+q.heure+'. Adresse : '+r.adresse+'. Prix : '+r.prix+' €. Faites une capture d’écran.'}}
+  else{$('f').hidden=true;$('msg').textContent='votre rendez-vous est pris le '+fr(q.date)+' a '+q.heure+'👌🏻 Adresse : '+r.adresse+'. Prix : '+r.prix+' €. Faites une capture d’écran.'}}
   catch(x){$('msg').textContent='Connexion impossible. Contactez le barber avant de réessayer.'}
   $('go').disabled=false};
 load();
