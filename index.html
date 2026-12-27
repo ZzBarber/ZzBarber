@@ -7,19 +7,20 @@ h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800}
 h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px solid #cfd8d5;padding-bottom:4px}h3{font-size:1.3rem;text-transform:capitalize;margin:18px 0 0}
 input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
 .card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
-#gear{position:absolute;top:26px;right:16px;width:48px;padding:0;margin:0;background:#fff;border:1px solid #cfd8d5;font-size:1.4rem}
+#gear{flex:none;width:44px;padding:0;margin:0;background:#fff;border:1px solid #cfd8d5;font-size:1.4rem}
 #gear[hidden]{display:none}
 dialog{width:min(92vw,440px);max-height:86vh;border:0;border-radius:18px;background:#eef1f0;color:#14211b;padding:18px}dialog::backdrop{background:#0008}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two input{min-width:0}
 h2{margin-top:32px}#f{background:#fff;border:1px solid #cfd8d5;border-radius:14px;padding:4px 14px 14px}
 .card{padding:14px}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.photos button{min-height:40px;padding:6px;background:#555;border-color:#555}.profil{width:110px;height:110px;border-radius:50%;object-fit:cover;display:block;margin:10px auto}
-</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><form id="login"><label>Identifiant<input id="u" autocapitalize="none" autocomplete="username"></label><label>Mot de passe<input id="p" type="password"></label><button>Se connecter</button>
+header{display:flex;align-items:center;gap:8px;margin:8px 0 20px}header h1{margin:0;font-size:1.8rem;flex:1;white-space:nowrap}header h1 img{width:40px;height:40px}#qui{display:flex;flex-direction:column;align-items:center;width:72px}#avatar{width:52px;height:52px;border-radius:50%;background:#006039;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.4rem;overflow:hidden;border:2px solid #006039}#avatar img{width:100%;height:100%;object-fit:cover}#nomb{font-size:.8rem;font-weight:600;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#crop{clip-path:circle(50%);display:block;width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;touch-action:none;border-radius:12px}
+</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><header><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><button type="button" id="gear" aria-label="Réglages" hidden>⚙️</button><div id="qui" hidden><div id="avatar"></div><span id="nomb"></span></div></header><form id="login"><label>Identifiant<input id="u" autocapitalize="none" autocomplete="username"></label><label>Mot de passe<input id="p" type="password"></label><button>Se connecter</button>
 <label>Pour créer un compte : code d’invitation<input id="invite" autocapitalize="none"></label><label>Confirmez le mot de passe (création de compte)<input id="p2" type="password"></label><p id="msg" role="status" style="color:#b32d2d"></p><button type="button" id="signup">Créer mon compte</button></form><p><a href="aide.html" style="color:#006039">Nouveau ? Commencez ici</a></p><form id="perso"><label>Nouveau ?<input id="exec" autocapitalize="none" placeholder="Collez votre lien Google (/exec)"></label><button>Utiliser mon compte Google</button></form>
 <p id="info" role="status"></p><div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><div class="two"><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label></div><button>Ajouter ce jour</button></form><div id="dispos"></div>
 <h2>Mes photos</h2><div id="moi"></div><label>Photo de profil<input type="file" id="f_profil" accept="image/*"></label><label>Ajouter une coupe (12 maximum)<input type="file" id="f_coupe" accept="image/*"></label><div id="coupes" class="photos"></div>
-<h2>À relancer</h2><div id="relances"></div></div><button type="button" id="gear" aria-label="Réglages" hidden>⚙️</button><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#006039"></a></p><button type="button" id="logout">Se déconnecter</button>
+<h2>À relancer</h2><div id="relances"></div></div><dialog id="dcrop"><h2 style="margin-top:0">Recadrer ma photo</h2><canvas id="crop" width="600" height="600"></canvas><p>Glissez la photo pour la placer. La photo sera affichée dans un rond.</p><label>Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label><button type="button" id="valider">Valider</button><button type="button" id="annuler" style="background:#555;border-color:#555">Annuler</button></dialog><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#006039"></a></p><button type="button" id="logout">Se déconnecter</button>
 <button type="button" id="close">Fermer</button></dialog><script src="config.js"></script><script>
 const sid=(new URLSearchParams(location.search).get('s')||'').replace(/[^\w-]/g,'');
 const URL_API=sid?'https://script.google.com/macros/s/'+sid+'/exec':API;
@@ -31,16 +32,38 @@ function card(box,text,label,fn,href){
   const d=document.createElement('div');d.className='card';d.textContent=text;
   const b=document.createElement(href?'a':'button');b.textContent=label;b.className='btn';if(href)b.href=href;b.onclick=fn;d.append(b);$(box).append(d)}
 const img=(id,c)=>{const i=new Image();i.src='https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w800';i.alt=c==='profil'?'Photo de profil':'Coupe';i.className=c||'';return i};
+const entete=(nom,photo)=>{$('qui').hidden=false;$('nomb').textContent=nom;$('avatar').replaceChildren(photo?img(photo,'profil-mini'):(nom||'?').charAt(0).toUpperCase())};
 async function envoyer(input,type){
   const file=input.files[0];if(!file)return;
   $('msg').textContent='Envoi de la photo…';$('msg').scrollIntoView({block:'center'});
   try{
     const src=new Image(),url=URL.createObjectURL(file);src.src=url;await src.decode();
+    if(type==='profil'){recadrer(src,url);input.value='';$('msg').textContent='';return}
     const k=Math.min(1,1200/Math.max(src.width,src.height)),c=document.createElement('canvas');
     c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);URL.revokeObjectURL(url);
     await call({action:'photo',type,data:c.toDataURL('image/jpeg',.8).split(',')[1]});
   }catch(e){$('msg').textContent='Cette image ne peut pas être lue.'}
   input.value='';
+}
+let crop=null;
+function dessiner(){
+  const {src,z}=crop,k=600/Math.min(src.width,src.height)*z,w=src.width*k,h=src.height*k;
+  crop.x=Math.min(0,Math.max(600-w,crop.x));crop.y=Math.min(0,Math.max(600-h,crop.y));
+  $('crop').getContext('2d').drawImage(src,crop.x,crop.y,w,h);
+}
+function recadrer(src,url){
+  const k=600/Math.min(src.width,src.height);
+  crop={src,url,z:1,x:(600-src.width*k)/2,y:(600-src.height*k)/2};
+  $('zoom').value=1;$('dcrop').showModal();dessiner();
+}
+function zoomer(){
+  const z=+$('zoom').value,r=z/crop.z;
+  crop.x=300-(300-crop.x)*r;crop.y=300-(300-crop.y)*r;crop.z=z;dessiner();
+}
+function glisser(e){
+  if(!crop||!crop.drag)return;
+  const r=600/$('crop').clientWidth;
+  crop.x+=(e.clientX-crop.drag[0])*r;crop.y+=(e.clientY-crop.drag[1])*r;crop.drag=[e.clientX,e.clientY];dessiner();
 }
 async function call(q){
   $('msg').textContent='Chargement…';
@@ -53,6 +76,7 @@ async function call(q){
     $('lien').href=$('lien').textContent=new URL('reserver.html?'+(sid?'s='+sid+'&':'')+'b='+pr.u,location.href).href;
     for(const k of ['rdv','dispos','relances'])$(k).replaceChildren();
     const sort=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
+    entete(pr.nom,pr.photo);
     $('moi').replaceChildren(...(pr.photo?[img(pr.photo,'profil')]:[]));
     $('coupes').replaceChildren(...(pr.coupes||[]).map(id=>{const d=document.createElement('div'),b=document.createElement('button');b.type='button';b.textContent='Retirer';b.onclick=()=>confirm('Retirer cette photo ?')&&call({action:'retirer',id});d.append(img(id),b);return d}));
     let jour='';
@@ -75,6 +99,12 @@ $('gear').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close
 $('reg').onsubmit=e=>{e.preventDefault();$('dlg').close();const q={action:'reglages'};for(const k of ['nom','adresse','ps','pd','ds','dd'])q[k]=$('x_'+k).value;call(q)};
 $('logout').onclick=()=>{try{localStorage.removeItem('clncompte'+sid)}catch(e){}location.reload()};
 $('f_profil').onchange=e=>envoyer(e.target,'profil');$('f_coupe').onchange=e=>envoyer(e.target,'coupe');
+$('zoom').oninput=zoomer;
+$('crop').onpointerdown=e=>{crop.drag=[e.clientX,e.clientY];$('crop').setPointerCapture(e.pointerId)};
+$('crop').onpointermove=glisser;$('crop').onpointerup=$('crop').onpointercancel=()=>{if(crop)crop.drag=null};
+$('dcrop').onclose=()=>{if(crop)URL.revokeObjectURL(crop.url);crop=null};
+$('annuler').onclick=()=>$('dcrop').close();
+$('valider').onclick=()=>{const data=$('crop').toDataURL('image/jpeg',.85).split(',')[1];$('dcrop').close();call({action:'photo',type:'profil',data})};
 $('f').onsubmit=e=>{e.preventDefault();if($('fin').value<=$('debut').value){$('msg').textContent='L’heure de fin doit être après le début.';return}call({action:'dispo',date:$('date').value,debut:$('debut').value,fin:$('fin').value})};
 if(cred.u)call({action:'list'});
 </script></body></html>

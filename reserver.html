@@ -8,7 +8,8 @@ h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px soli
 input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
 .card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.photos button{min-height:40px;padding:6px;background:#555;border-color:#555}.profil{width:110px;height:110px;border-radius:50%;object-fit:cover;display:block;margin:10px auto}
-</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><div id="moi"></div><div id="coupes" class="photos"></div><form id="f">
+header{display:flex;align-items:center;gap:8px;margin:8px 0 20px}header h1{margin:0;font-size:1.8rem;flex:1;white-space:nowrap}header h1 img{width:40px;height:40px}#qui{display:flex;flex-direction:column;align-items:center;width:72px}#avatar{width:52px;height:52px;border-radius:50%;background:#006039;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.4rem;overflow:hidden;border:2px solid #006039}#avatar img{width:100%;height:100%;object-fit:cover}#nomb{font-size:.8rem;font-weight:600;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#crop{display:block;width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;touch-action:none;border-radius:12px}
+</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><header><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><div id="qui" hidden><div id="avatar"></div><span id="nomb"></span></div></header><div id="coupes" class="photos"></div><form id="f">
 <label>Où ?<select id="lieu"><option value="salon">Chez le barber</option><option value="domicile">Chez moi</option></select></label>
 <label id="a" hidden>Votre adresse<input id="adresse"></label>
 <label>Jour<select id="date" required></select></label><label>Heure<select id="heure" required></select></label>
@@ -21,12 +22,13 @@ const $=i=>document.getElementById(i);
 const api=async q=>(await fetch(URL_API,{method:'POST',body:JSON.stringify(q)})).json();
 const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 const img=(id,c)=>{const i=new Image();i.src='https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w800';i.alt=c==='profil'?'Photo de profil':'Coupe';i.className=c||'';return i};
+const entete=(nom,photo)=>{$('qui').hidden=false;$('nomb').textContent=nom;$('avatar').replaceChildren(photo?img(photo,'profil-mini'):(nom||'?').charAt(0).toUpperCase())};
 let s={};const b=new URLSearchParams(location.search).get('b')||'';
 const opts=(el,a,f=x=>x)=>el.replaceChildren(...a.map(v=>new Option(f(v),v)));
 const hours=()=>opts($('heure'),s[$('date').value]||[]);
 async function load(){
   try{const r=await api({action:'slots',u:b,lieu:$('lieu').value});if(r.error){$('msg').textContent=r.error;return}s=r.slots;
-  $('moi').replaceChildren(...(r.photo?[img(r.photo,'profil')]:[]));$('coupes').replaceChildren(...(r.coupes||[]).map(id=>img(id)));
+  entete(r.nom,r.photo);$('coupes').replaceChildren(...(r.coupes||[]).map(id=>img(id)));
   opts($('date'),Object.keys(s).sort(),fr);hours();
   $('msg').textContent=Object.keys(s).length?r.nom+' · Prix : '+r.prix[$('lieu').value]+' €':'Aucun créneau disponible pour le moment.'}
   catch(e){$('msg').textContent='Connexion impossible, réessayez.'}
