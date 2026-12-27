@@ -39,6 +39,7 @@ button::after,.btn::after{background:linear-gradient(100deg,transparent,rgba(150
 <p id="info" role="status"></p><div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><div class="two"><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label></div><button>Ajouter ce jour</button></form><div id="dispos"></div>
 <h2>Mes photos</h2><div id="moi"></div><label>Photo de profil<input type="file" id="f_profil" accept="image/*"></label><label>Ajouter une coupe (12 maximum)<input type="file" id="f_coupe" accept="image/*"></label><div id="coupes" class="photos"></div>
+<h2>Mes avis</h2><div id="avis"></div>
 <h2>À relancer</h2><div id="relances"></div></div><dialog id="dcrop"><h2 style="margin-top:0">Recadrer ma photo</h2><canvas id="crop" width="600" height="600"></canvas><p>Glissez la photo pour la placer. La photo sera affichée dans un rond.</p><label>Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label><button type="button" id="valider">Valider</button><button type="button" id="annuler" style="background:#555;border-color:#555">Annuler</button></dialog><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#ffffff"></a></p><button type="button" id="logout">Se déconnecter</button>
 <button type="button" id="close">Fermer</button></dialog><script src="config.js"></script><script>
 const sid=(new URLSearchParams(location.search).get('s')||'').replace(/[^\w-]/g,'');
@@ -85,6 +86,7 @@ function glisser(e){
   const r=600/$('crop').clientWidth;
   crop.x+=(e.clientX-crop.drag[0])*r;crop.y+=(e.clientY-crop.drag[1])*r;crop.drag=[e.clientX,e.clientY];dessiner();
 }
+const etoiles=n=>'★'.repeat(n)+'☆'.repeat(5-n);
 async function call(q){
   $('msg').textContent='Chargement…';
   try{const r=await api({...cred,...q});
@@ -94,11 +96,13 @@ async function call(q){
     const pr=r.profil,v={nom:pr.nom,adresse:pr.adresse,ps:pr.prix.salon,pd:pr.prix.domicile,ds:pr.duree.salon,dd:pr.duree.domicile};
     for(const k in v)$('x_'+k).value=v[k];
     $('lien').href=$('lien').textContent=new URL('reserver.html?'+(sid?'s='+sid+'&':'')+'b='+pr.u,location.href).href;
-    for(const k of ['rdv','dispos','relances'])$(k).replaceChildren();
+    for(const k of ['rdv','dispos','relances','avis'])$(k).replaceChildren();
     const sort=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
     entete(pr.nom,pr.photo);
     $('moi').replaceChildren(...(pr.photo?[img(pr.photo,'profil')]:[]));
     $('coupes').replaceChildren(...(pr.coupes||[]).map(id=>{const d=document.createElement('div'),b=document.createElement('button');b.type='button';b.textContent='Retirer';b.onclick=()=>confirm('Retirer cette photo ?')&&call({action:'retirer',id});d.append(img(id),b);return d}));
+    (r.avis||[]).forEach(x=>card('avis',etoiles(x.note)+' '+x.nom+' · '+fr(x.date)+(x.texte?' · '+x.texte:''),'Supprimer',()=>confirm('Supprimer cet avis ?')&&call({action:'delete',id:x.id})));
+    if(!(r.avis||[]).length)$('avis').textContent='Aucun avis pour le moment.';
     let jour='';
     r.rdv.sort(sort).forEach(x=>{
       if(x.date!==jour){jour=x.date;const h=document.createElement('h3');h.textContent=fr(jour);$('rdv').append(h)}

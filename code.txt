@@ -52,15 +52,30 @@ function signup(u,q){
   }
 }
 
+const num = t => String(t||'').replace(/[^\d+]/g,'').replace(/^(\+|00)33/,'0');
+const avisDe = u => all('v_'+u+'_').sort((x,y)=>y.date.localeCompare(x.date));
+
+function avis(u,q){
+  const tel = num(q.tel), note = +q.note;
+  const nom = String(q.nom||'').trim().slice(0,30), texte = String(q.texte||'').trim().slice(0,300);
+  if(!nom || !(Number.isInteger(note) && note>=1 && note<=5)) return {error:'Indiquez votre prénom et une note.'};
+  if(!all('r_'+u+'_').some(r=>num(r.tel)===tel && r.date+' '+r.heure<=now())) return {error:'Les avis sont réservés aux clients après leur rendez-vous. Utilisez le numéro de la réservation.'};
+  const ancien = avisDe(u).find(v=>v.tel===tel);
+  save(ancien ? ancien.id : 'v_'+u+'_'+Utilities.getUuid(), {tel,nom,note,texte,date:now()});
+  return {avis:publics(u)};
+}
+const publics = u => avisDe(u).map(v=>({nom:v.nom,note:v.note,texte:v.texte,date:v.date.slice(0,10)}));
+
 function handle(q){
-  const client = q.action==='slots' || q.action==='book';
+  const client = q.action==='slots' || q.action==='book' || q.action==='avis';
   const u = String(q.u || (client && P.getProperty('first')) || '').toLowerCase().trim();
   if(q.action==='signup'){ const error = signup(u,q); if(error) return {error}; }
   const a = JSON.parse(P.getProperty('a_'+u) || 'null');
   const lieu = q.lieu==='domicile'?'domicile':'salon';
   if(client){
     if(!a) return {error:'Lien de réservation invalide.'};
-    if(q.action==='slots') return {slots:slots(u,a,lieu), prix:a.prix, nom:a.nom, photo:a.photo, coupes:a.coupes||[]};
+    if(q.action==='slots') return {slots:slots(u,a,lieu), prix:a.prix, nom:a.nom, photo:a.photo, coupes:a.coupes||[], avis:publics(u)};
+    if(q.action==='avis') return avis(u,q);
     const nom = String(q.nom||'').trim().slice(0,60), tel = String(q.tel||'').replace(/[^\d+]/g,'');
     const adresse = String(q.adresse||'').trim().slice(0,200);
     if(!nom || tel.length<10 || tel.length>15 || (lieu==='domicile'&&!adresse)) return {error:'Vérifiez vos informations.'};
@@ -81,13 +96,13 @@ function handle(q){
     save('a_'+u,a);
   }
   if(q.action==='dispo') save('d_'+u+'_'+q.date, {date:q.date,debut:q.debut,fin:q.fin});
-  if(q.action==='delete' && (q.id.startsWith('r_'+u+'_') || q.id.startsWith('d_'+u+'_'))) P.deleteProperty(q.id);
+  if(q.action==='delete' && (q.id.startsWith('r_'+u+'_') || q.id.startsWith('d_'+u+'_') || q.id.startsWith('v_'+u+'_'))) P.deleteProperty(q.id);
   if(q.action==='relance') save('s_'+u+'_'+q.tel, {le:now()});
   const rdv = all('r_'+u+'_'), today = now().slice(0,10), last = {}, sent = P.getProperties();
   rdv.forEach(r=>{ if(!last[r.tel]||r.date>last[r.tel].date) last[r.tel]=r; });
   const limit = date(new Date(Date.now()-31*864e5),'yyyy-MM-dd');
   const relances = Object.values(last).filter(r=>{ const s=sent['s_'+u+'_'+r.tel]; return r.ok && r.date<limit && !(s && JSON.parse(s).le>r.date); });
-  return {profil:{u,photo:a.photo,coupes:a.coupes||[],nom:a.nom,adresse:a.adresse,prix:a.prix,duree:a.duree}, rdv:rdv.filter(r=>r.date>=today), dispos:all('d_'+u+'_').filter(d=>d.date>=today), relances};
+  return {avis:avisDe(u).map(v=>({id:v.id,nom:v.nom,note:v.note,texte:v.texte,date:v.date.slice(0,10)})), profil:{u,photo:a.photo,coupes:a.coupes||[],nom:a.nom,adresse:a.adresse,prix:a.prix,duree:a.duree}, rdv:rdv.filter(r=>r.date>=today), dispos:all('d_'+u+'_').filter(d=>d.date>=today), relances};
 }
 
 function doPost(e){

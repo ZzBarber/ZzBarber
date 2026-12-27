@@ -28,13 +28,17 @@ button:active,.btn:active{box-shadow:0 0 26px rgba(255,255,255,.8),0 0 50px rgba
 #f{background:transparent}#msg{color:#f5f5f5!important}
 body::before{display:none}body{padding-top:8px}h1 b{color:#9b9b9b}h1 img{border:1px solid #555}#avatar{background:#222}input{accent-color:#fff}
 button::after,.btn::after{background:linear-gradient(100deg,transparent,rgba(150,150,150,.35),transparent)}
+#notes{display:flex;gap:4px}#notes button{flex:1;background:transparent!important;border:0;box-shadow:none;color:#fff;font-size:2rem;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}#notes button::after{display:none}
+#fa h3{text-transform:none}
 </style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><header><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><div id="qui" hidden><div id="avatar"></div><span id="nomb"></span></div></header><div id="coupes" class="photos"></div><form id="f">
 <label>Où ?<select id="lieu"><option value="salon">Chez le barber</option><option value="domicile">Chez moi</option></select></label>
 <label id="a" hidden>Votre adresse<input id="adresse"></label>
 <label>Jour<select id="date" required></select></label><label>Heure<select id="heure" required></select></label>
 <label>Prénom<input id="nom" required></label><label>Téléphone<input id="tel" type="tel" required></label>
 <label><input type="checkbox" id="ok">J’accepte de recevoir un SMS de rappel si je ne suis pas venu depuis un mois</label>
-<button id="go">Réserver</button></form><p id="msg" role="status">Chargement…</p><script src="config.js"></script><script>
+<button id="go">Réserver</button></form><p id="msg" role="status">Chargement…</p><h2>Avis clients</h2><p id="moyenne"></p><div id="liste"></div>
+<form id="fa"><h3>Laisser un avis</h3><p>Réservé aux clients après leur rendez-vous.</p><div id="notes" role="radiogroup" aria-label="Note sur 5"></div>
+<label>Prénom (affiché)<input id="anom" maxlength="30" required></label><label>Téléphone de la réservation (non affiché)<input id="atel" type="tel" required></label><label>Commentaire<input id="atexte" maxlength="300"></label><button id="pub">Publier mon avis</button><p id="amsg" role="status"></p></form><script src="config.js"></script><script>
 const sid=(new URLSearchParams(location.search).get('s')||'').replace(/[^\w-]/g,'');
 const URL_API=sid?'https://script.google.com/macros/s/'+sid+'/exec':API;
 const $=i=>document.getElementById(i);
@@ -45,8 +49,24 @@ const entete=(nom,photo)=>{$('qui').hidden=false;$('nomb').textContent=nom;$('av
 let s={};const b=new URLSearchParams(location.search).get('b')||'';
 const opts=(el,a,f=x=>x)=>el.replaceChildren(...a.map(v=>new Option(f(v),v)));
 const hours=()=>opts($('heure'),s[$('date').value]||[]);
+const etoiles=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+let note=0;
+function choisir(n){note=n;[...$('notes').children].forEach((b,i)=>{b.textContent=i<n?'★':'☆';b.setAttribute('aria-checked',i+1===n)})}
+for(let n=1;n<=5;n++){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.setAttribute('aria-label',n+' étoile'+(n>1?'s':''));b.onclick=()=>choisir(n);$('notes').append(b)}
+choisir(0);
+function montrer(a){
+  $('moyenne').textContent=a.length?(a.reduce((t,x)=>t+x.note,0)/a.length).toFixed(1).replace('.',',')+' / 5 · '+a.length+' avis':'Aucun avis pour le moment.';
+  $('liste').replaceChildren(...a.slice(0,30).map(x=>{const d=document.createElement('div');d.className='card';d.textContent=etoiles(x.note)+' '+x.nom+' · '+fr(x.date)+(x.texte?' · '+x.texte:'');return d}));
+}
+$('fa').onsubmit=async e=>{e.preventDefault();
+  if(!note){$('amsg').textContent='Choisissez une note.';return}
+  $('pub').disabled=true;$('amsg').textContent='Envoi…';
+  try{const r=await api({action:'avis',u:b,note,nom:$('anom').value,tel:$('atel').value,texte:$('atexte').value});
+    if(r.error)$('amsg').textContent=r.error;else{montrer(r.avis);$('amsg').textContent='Merci pour votre avis !'}}
+  catch(x){$('amsg').textContent='Connexion impossible, réessayez.'}
+  $('pub').disabled=false};
 async function load(){
-  try{const r=await api({action:'slots',u:b,lieu:$('lieu').value});if(r.error){$('msg').textContent=r.error;return}s=r.slots;
+  try{const r=await api({action:'slots',u:b,lieu:$('lieu').value});if(r.error){$('msg').textContent=r.error;return}s=r.slots;montrer(r.avis||[]);
   entete(r.nom,r.photo);$('coupes').replaceChildren(...(r.coupes||[]).map(id=>img(id)));
   opts($('date'),Object.keys(s).sort(),fr);hours();
   $('msg').textContent=Object.keys(s).length?r.nom+' · Prix : '+r.prix[$('lieu').value]+' €':'Aucun créneau disponible pour le moment.'}
