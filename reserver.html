@@ -7,7 +7,8 @@ h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800}
 h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px solid #cfd8d5;padding-bottom:4px}h3{font-size:1.3rem;text-transform:capitalize;margin:18px 0 0}
 input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
 .card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
-</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><form id="f">
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.photos button{min-height:40px;padding:6px;background:#555;border-color:#555}.profil{width:110px;height:110px;border-radius:50%;object-fit:cover;display:block;margin:10px auto}
+</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><div id="moi"></div><div id="coupes" class="photos"></div><form id="f">
 <label>Où ?<select id="lieu"><option value="salon">Chez le barber</option><option value="domicile">Chez moi</option></select></label>
 <label id="a" hidden>Votre adresse<input id="adresse"></label>
 <label>Jour<select id="date" required></select></label><label>Heure<select id="heure" required></select></label>
@@ -19,11 +20,13 @@ const URL_API=sid?'https://script.google.com/macros/s/'+sid+'/exec':API;
 const $=i=>document.getElementById(i);
 const api=async q=>(await fetch(URL_API,{method:'POST',body:JSON.stringify(q)})).json();
 const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const img=(id,c)=>{const i=new Image();i.src='https://drive.google.com/thumbnail?id='+encodeURIComponent(id)+'&sz=w800';i.alt=c==='profil'?'Photo de profil':'Coupe';i.className=c||'';return i};
 let s={};const b=new URLSearchParams(location.search).get('b')||'';
 const opts=(el,a,f=x=>x)=>el.replaceChildren(...a.map(v=>new Option(f(v),v)));
 const hours=()=>opts($('heure'),s[$('date').value]||[]);
 async function load(){
   try{const r=await api({action:'slots',u:b,lieu:$('lieu').value});if(r.error){$('msg').textContent=r.error;return}s=r.slots;
+  $('moi').replaceChildren(...(r.photo?[img(r.photo,'profil')]:[]));$('coupes').replaceChildren(...(r.coupes||[]).map(id=>img(id)));
   opts($('date'),Object.keys(s).sort(),fr);hours();
   $('msg').textContent=Object.keys(s).length?r.nom+' · Prix : '+r.prix[$('lieu').value]+' €':'Aucun créneau disponible pour le moment.'}
   catch(e){$('msg').textContent='Connexion impossible, réessayez.'}
