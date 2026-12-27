@@ -41,7 +41,9 @@ button::after,.btn::after{background:linear-gradient(100deg,transparent,rgba(150
 <h2>Mes photos</h2><div id="moi"></div><label>Photo de profil<input type="file" id="f_profil" accept="image/*"></label><label>Ajouter une coupe (12 maximum)<input type="file" id="f_coupe" accept="image/*"></label><div id="coupes" class="photos"></div>
 <h2>Mes avis</h2><div id="avis"></div>
 <h2>À relancer</h2><div id="relances"></div></div><dialog id="dcrop"><h2 style="margin-top:0">Recadrer ma photo</h2><canvas id="crop" width="600" height="600"></canvas><p>Glissez la photo pour la placer. La photo sera affichée dans un rond.</p><label>Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label><button type="button" id="valider">Valider</button><button type="button" id="annuler" style="background:#555;border-color:#555">Annuler</button></dialog><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#ffffff"></a></p><button type="button" id="logout">Se déconnecter</button>
-<button type="button" id="close">Fermer</button></dialog><script src="config.js"></script><script>
+<button type="button" id="close">Fermer</button>
+<p class="card">Lien de l’appli :<br><a id="lienapp" style="color:#ffffff"></a></p><button type="button" id="partager">Partager l’appli</button>
+<label>Code d’invitation<input id="moncode" autocapitalize="none" autocomplete="off" autocorrect="off"></label></dialog><script src="config.js"></script><script>
 const sid=(new URLSearchParams(location.search).get('s')||'').replace(/[^\w-]/g,'');
 try{if(sid)localStorage.setItem('clnsid',sid);else{const m=localStorage.getItem('clnsid');if(m)location.replace('?s='+encodeURIComponent(m))}}catch(e){}
 const URL_API=sid?'https://script.google.com/macros/s/'+sid+'/exec':API;
@@ -119,6 +121,14 @@ const creds=()=>cred={u:$('u').value.trim().toLowerCase(),p:$('p').value};
 $('login').onsubmit=e=>{e.preventDefault();creds();call({action:'list'})};
 $('signup').onclick=()=>{if($('p').value!==$('p2').value){$('msg').textContent='les deux mots de passes ne sont pas identiques';$('msg').scrollIntoView({block:'center'});return}creds();call({action:'signup',invite:$('invite').value.trim()})};
 $('perso').onsubmit=e=>{e.preventDefault();const m=$('exec').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);if(m)location.search='?s='+m[1];else $('msg').textContent='Ce lien n’est pas valide.'};
+const appli=new URL('index.html'+(sid?'?s='+sid:''),location.href).href;
+$('lienapp').href=$('lienapp').textContent=appli;
+$('partager').onclick=async()=>{
+  try{if(navigator.share)await navigator.share({title:'ClnBarber',url:appli});
+    else{await navigator.clipboard.writeText(appli);$('partager').textContent='Lien copié'}}
+  catch(e){}};
+try{$('moncode').value=localStorage.getItem('clninvite'+sid)||''}catch(e){}
+$('moncode').oninput=()=>{try{localStorage.setItem('clninvite'+sid,$('moncode').value)}catch(e){}};
 $('gear').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
 $('reg').onsubmit=e=>{e.preventDefault();$('dlg').close();const q={action:'reglages'};for(const k of ['nom','adresse','ps','pd','ds','dd'])q[k]=$('x_'+k).value;call(q)};
 $('logout').onclick=()=>{try{localStorage.removeItem('clncompte'+sid)}catch(e){}location.reload()};
