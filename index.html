@@ -40,7 +40,7 @@ button::after,.btn::after{background:linear-gradient(100deg,transparent,rgba(150
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><div class="two"><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label></div><button>Ajouter ce jour</button></form><div id="dispos"></div>
 <h2>Mes photos</h2><div id="moi"></div><label>Photo de profil<input type="file" id="f_profil" accept="image/*"></label><label>Ajouter une coupe (12 maximum)<input type="file" id="f_coupe" accept="image/*"></label><div id="coupes" class="photos"></div>
 <h2>Mes avis</h2><div id="avis"></div>
-<h2>À relancer</h2><div id="relances"></div></div><dialog id="dcrop"><h2 style="margin-top:0">Recadrer ma photo</h2><canvas id="crop" width="600" height="600"></canvas><p>Glissez la photo pour la placer. La photo sera affichée dans un rond.</p><label>Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label><button type="button" id="valider">Valider</button><button type="button" id="annuler" style="background:#555;border-color:#555">Annuler</button></dialog><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#ffffff"></a></p><button type="button" id="logout">Se déconnecter</button>
+<h2>À relancer</h2><div id="relances"></div></div><dialog id="dcrop"><h2 style="margin-top:0">Recadrer ma photo</h2><canvas id="crop" width="600" height="600"></canvas><p>Glissez la photo pour la placer. La photo sera affichée dans un rond.</p><label>Zoom<input type="range" id="zoom" min="1" max="4" step="0.01"></label><button type="button" id="valider">Valider</button><button type="button" id="annuler" style="background:#555;border-color:#555">Annuler</button></dialog><dialog id="dlg"><h2 style="margin-top:0">Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#ffffff"></a></p><button type="button" id="logout">Se déconnecter</button>
 <button type="button" id="close">Fermer</button>
 <p class="card">Lien de l’appli :<br><a id="lienapp" style="color:#ffffff"></a></p><button type="button" id="partager">Partager l’appli</button>
 <label>Code d’invitation<input id="moncode" autocapitalize="none" autocomplete="off" autocorrect="off"></label></dialog><script src="config.js"></script><script>
@@ -95,7 +95,7 @@ async function call(q){
     if(r.error){$('msg').textContent=r.error;$('msg').scrollIntoView({block:'center'});return}
     try{localStorage.setItem('clncompte'+sid,JSON.stringify(cred))}catch(e){}
     $('login').hidden=$('perso').hidden=true;$('info').after($('msg'));$('gear').hidden=false;$('perso').previousElementSibling.hidden=true;$('app').hidden=false;$('msg').textContent='';
-    const pr=r.profil,v={nom:pr.nom,adresse:pr.adresse,ps:pr.prix.salon,pd:pr.prix.domicile,ds:pr.duree.salon,dd:pr.duree.domicile};
+    const pr=r.profil,v={nom:pr.nom,adresse:pr.adresse,ds:pr.duree.salon,dd:pr.duree.domicile};
     for(const k in v)$('x_'+k).value=v[k];
     $('lien').href=$('lien').textContent=new URL('reserver.html?'+(sid?'s='+sid+'&':'')+'b='+pr.u,location.href).href;
     for(const k of ['rdv','dispos','relances','avis'])$(k).replaceChildren();
@@ -130,7 +130,7 @@ $('partager').onclick=async()=>{
 try{$('moncode').value=localStorage.getItem('clninvite'+sid)||''}catch(e){}
 $('moncode').oninput=()=>{try{localStorage.setItem('clninvite'+sid,$('moncode').value)}catch(e){}};
 $('gear').onclick=()=>$('dlg').showModal();$('close').onclick=()=>$('dlg').close();
-$('reg').onsubmit=e=>{e.preventDefault();$('dlg').close();const q={action:'reglages'};for(const k of ['nom','adresse','ps','pd','ds','dd'])q[k]=$('x_'+k).value;call(q)};
+$('reg').onsubmit=e=>{e.preventDefault();$('dlg').close();const q={action:'reglages'};for(const k of ['nom','adresse','ds','dd'])q[k]=$('x_'+k).value;call(q)};
 $('logout').onclick=()=>{try{localStorage.removeItem('clncompte'+sid)}catch(e){}location.reload()};
 $('f_profil').onchange=e=>envoyer(e.target,'profil');$('f_coupe').onchange=e=>envoyer(e.target,'coupe');
 $('zoom').oninput=zoomer;
