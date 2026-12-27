@@ -1,0 +1,33 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Réserver chez ZzBarber</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:16px;background:#000;color:#f7f7f7;font:16px/1.4 -apple-system,sans-serif;color-scheme:dark}
+h1 b{color:#e1212f}h2{margin-top:28px;border-bottom:3px solid #e1212f}input,select,button,.btn{width:100%;font:inherit;color:#fff;background:#151515;border:1px solid #333;border-radius:14px;padding:12px;margin-top:6px;min-height:48px}
+button,.btn{background:#e1212f;font-weight:600;display:block;text-align:center;text-decoration:none}label{display:block;margin-top:12px}input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.card{background:#151515;border-left:4px solid #e1212f;border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere}[hidden]{display:none}</style></head><body><h1><b>Zz</b>Barber</h1><form id="f">
+<label>Où ?<select id="lieu"><option value="salon">Chez le barber</option><option value="domicile">Chez moi</option></select></label>
+<label id="a" hidden>Votre adresse<input id="adresse"></label>
+<label>Jour<select id="date" required></select></label><label>Heure<select id="heure" required></select></label>
+<label>Prénom<input id="nom" required></label><label>Téléphone<input id="tel" type="tel" required></label>
+<label><input type="checkbox" id="ok">J’accepte de recevoir un SMS de rappel si je ne suis pas venu depuis un mois</label>
+<button id="go">Réserver</button></form><p id="msg" role="status">Chargement…</p><script src="config.js"></script><script>
+const $=i=>document.getElementById(i);
+const api=async q=>(await fetch(API,{method:'POST',body:JSON.stringify(q)})).json();
+const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+let s={};
+const opts=(el,a,f=x=>x)=>el.replaceChildren(...a.map(v=>new Option(f(v),v)));
+const hours=()=>opts($('heure'),s[$('date').value]||[]);
+async function load(){
+  try{const r=await api({action:'slots',lieu:$('lieu').value});s=r.slots;
+  opts($('date'),Object.keys(s).sort(),fr);hours();
+  $('msg').textContent=Object.keys(s).length?'Prix : '+r.prix[$('lieu').value]+' €':'Aucun créneau disponible pour le moment.'}
+  catch(e){$('msg').textContent='Connexion impossible, réessayez.'}
+}
+$('lieu').onchange=()=>{$('a').hidden=$('lieu').value!=='domicile';load()};
+$('date').onchange=hours;
+$('f').onsubmit=async e=>{e.preventDefault();$('go').disabled=true;
+  try{const q={action:'book',ok:$('ok').checked};for(const k of ['lieu','adresse','date','heure','nom','tel'])q[k]=$(k).value;
+  const r=await api(q);
+  if(r.error)$('msg').textContent=r.error;
+  else{$('f').hidden=true;$('msg').textContent='Réservé ! '+fr(q.date)+' à '+q.heure+'. Adresse : '+r.adresse+'. Prix : '+r.prix+' €. Faites une capture d’écran.'}}
+  catch(x){$('msg').textContent='Connexion impossible. Contactez le barber avant de réessayer.'}
+  $('go').disabled=false};
+load();
+</script></body></html>

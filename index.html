@@ -1,172 +1,31 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ZzBarber</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ZzBarber">
-<meta name="theme-color" content="#000000">
-<meta name="claude:search" content="ZzBarber, agenda de rendez-vous noir et rouge pour barbier. On ajoute, modifie et supprime des rendez-vous jour par jour, avec prestation, prix et téléphone du client. Pensé pour iPhone, avec une bande tricolore de barbier.">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&display=swap" rel="stylesheet">
-<style>
-:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark;--bg:#000;--card:#151515;--ink:#f7f7f7;--mute:#a3a3a3;--line:#2e2e2e;--main:#e1212f;--on:#fff;--red:#ff6b73}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:0 16px 110px}
-.pole{height:6px;background:repeating-linear-gradient(-45deg,#e1212f 0 16px,#000 16px 24px)}
-h1,h2{font-family:"Big Shoulders Display",Impact,sans-serif;margin:0}
-h1{font-size:2.3rem;padding:16px 0 2px;text-transform:capitalize}
-button,input,select,textarea{font:inherit;color:inherit;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
-button{cursor:pointer;font-weight:600;padding:0 14px}
-.nav{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin:12px 0}
-.nav input{width:100%;min-width:0;text-align:center}
-#sum,#status{color:var(--mute);margin:4px 0}
-.rdv{display:grid;grid-template-columns:70px 1fr;gap:10px;width:100%;text-align:left;padding:14px;margin-bottom:10px;border:0;border-left:4px solid var(--main);background:var(--card)}
-.rdv b{font:800 1.6rem "Big Shoulders Display",Impact,sans-serif;color:var(--main)}
-.rdv span{display:block;color:var(--mute);font-weight:400;overflow-wrap:anywhere}
-.rdv strong{overflow-wrap:anywhere}
-.empty{text-align:center;color:var(--mute);padding:48px 12px}
-.primary{background:var(--main);color:var(--on);border-color:var(--main)}
-#add{position:fixed;left:16px;right:16px;bottom:0;margin:0 auto calc(16px + env(safe-area-inset-bottom,0px));max-width:448px;min-height:56px}
-dialog{width:min(94vw,460px);max-height:90%;border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:18px}
-label{display:block;margin-top:10px;font-size:.9rem;color:var(--mute)}
-label>*{display:block;width:100%;min-width:0;padding:0 10px;margin-top:4px;color:var(--ink);font-size:16px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.row{display:flex;gap:8px;margin-top:14px}.row>*{flex:1}
-#next-up{background:var(--main);color:#fff;border-radius:14px;padding:12px 14px;font-weight:600}
-a{color:var(--red);font-weight:600;text-align:center;padding:10px}
-#del{color:var(--red)}
-#msg{color:var(--red);margin:10px 0 0}
-[hidden]{display:none!important}
-</style>
-</head>
-<body>
-<div class="pole"></div>
-<main>
-<div style="display:flex;align-items:center;gap:10px;padding-top:14px"><svg width="52" height="52" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#000" stroke="#2e2e2e" stroke-width="2"/><path d="M16 24H62V36L34 64H62V76H16V64L44 36H16Z" fill="#e1212f"/><path d="M52 40H86V50L68 66H86V76H52V66L70 50H52Z" fill="#fff" stroke="#000" stroke-width="3"/></svg><span style="font:800 2rem 'Big Shoulders Display',Impact,sans-serif">ZzBarber</span></div>
-<h1 id="title"></h1>
-<p id="sum"></p>
-<div class="nav"><button id="prev" aria-label="Jour précédent">‹</button><input type="date" id="day" aria-label="Choisir un jour"><button id="next" aria-label="Jour suivant">›</button></div>
-<p id="next-up" role="status" hidden></p>
-<p id="status">Chargement…</p>
-<div id="list"></div>
-<div class="row"><button type="button" id="backup">Sauvegarder</button><button type="button" id="restore">Restaurer</button></div>
-<input type="file" id="file" accept=".json,application/json" hidden>
-</main>
-<button id="add" class="primary" disabled>Ajouter un rendez-vous</button>
-<dialog id="dlg">
-<h2 id="dt"></h2>
-<form id="f" novalidate>
-<label>Nom du client<input name="nom" autocomplete="off"></label>
-<label>Téléphone<input name="tel" type="tel"></label>
-<div class="two"><label>Date<input name="date" type="date"></label><label>Heure<input name="heure" type="time"></label></div>
-<label>Prestation<select name="service"><option>Coupe</option><option>Dégradé</option><option>Barbe</option><option>Coupe + barbe</option><option>Enfant</option><option>Autre</option></select></label>
-<div class="two"><label>Durée (min)<input name="duree" type="number" inputmode="numeric" min="5"></label><label>Prix (€)<input name="prix" type="number" inputmode="decimal" min="0"></label></div>
-<label>Note<input name="note" placeholder="Ex. sabot 1,5 sur les côtés"></label>
-<p id="msg" role="alert"></p>
-<div class="row" id="contact"><a id="call">Appeler</a><a id="sms">SMS</a></div>
-<div class="row"><button type="button" id="cancel">Fermer</button><button class="primary" id="save">Enregistrer</button></div>
-<div class="row"><button type="button" id="ics" hidden>🔔 Ajouter le rappel au calendrier</button></div>
-<div class="row"><button type="button" id="del">Supprimer</button></div>
-</form>
-</dialog>
-<script>
-const $=id=>document.getElementById(id),f=$('f');
-const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
-let day=iso(new Date()),all=[],col=null,editing=null,warned='',sure=false,ready=false,downloads=null;
-function render(){
-  $('day').value=day;
-  $('title').textContent=new Date(day+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  const l=all.filter(r=>r.date===day).sort((a,b)=>a.heure.localeCompare(b.heure));
-  $('sum').textContent=ready?l.length+' rendez-vous, '+l.reduce((s,r)=>s+(+r.prix||0),0).toLocaleString('fr-FR')+' € prévus':'';
-  $('list').replaceChildren(...l.map(r=>{
-    const b=document.createElement('button');b.className='rdv';
-    const h=document.createElement('b');h.textContent=r.heure;
-    const d=document.createElement('div'),n=document.createElement('strong');n.textContent=r.nom;d.append(n);
-    for(const t of [r.service+', '+r.duree+' min'+(r.prix?', '+r.prix+' €':''),r.note])if(t){const s=document.createElement('span');s.textContent=t;d.append(s)}
-    b.append(h,d);b.onclick=()=>open(r);return b}));
-  if(ready&&!l.length){const p=document.createElement('p');p.className='empty';p.textContent='Aucun rendez-vous ce jour. Touchez « Ajouter un rendez-vous ».';$('list').append(p)}
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZzBarber</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:16px;background:#000;color:#f7f7f7;font:16px/1.4 -apple-system,sans-serif;color-scheme:dark}
+h1 b{color:#e1212f}h2{margin-top:28px;border-bottom:3px solid #e1212f}input,select,button,.btn{width:100%;font:inherit;color:#fff;background:#151515;border:1px solid #333;border-radius:14px;padding:12px;margin-top:6px;min-height:48px}
+button,.btn{background:#e1212f;font-weight:600;display:block;text-align:center;text-decoration:none}label{display:block;margin-top:12px}input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.card{background:#151515;border-left:4px solid #e1212f;border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere}[hidden]{display:none}</style></head><body><h1><b>Zz</b>Barber</h1><form id="login"><label>Code pro<input id="code" type="password"></label><button>Entrer</button></form><p id="msg" role="status"></p>
+<div id="app" hidden><h2>Rendez-vous</h2><div id="rdv"></div>
+<h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label><button>Ajouter ce jour</button></form><div id="dispos"></div>
+<h2>À relancer</h2><div id="relances"></div></div><script src="config.js"></script><script>
+const $=i=>document.getElementById(i);
+const api=async q=>(await fetch(API,{method:'POST',body:JSON.stringify(q)})).json();
+const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+let code='';try{code=localStorage.getItem('zzcode')||''}catch(e){}
+function card(box,text,label,fn,href){
+  const d=document.createElement('div');d.className='card';d.textContent=text;
+  const b=document.createElement(href?'a':'button');b.textContent=label;b.className='btn';if(href)b.href=href;b.onclick=fn;d.append(b);$(box).append(d)}
+async function call(q){
+  $('msg').textContent='Chargement…';
+  try{const r=await api({...q,code});
+    if(r.error){$('msg').textContent=r.error;return}
+    try{localStorage.setItem('zzcode',code)}catch(e){}
+    $('login').hidden=true;$('app').hidden=false;$('msg').textContent='';
+    for(const k of ['rdv','dispos','relances'])$(k).replaceChildren();
+    const sort=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
+    r.rdv.sort(sort).forEach(x=>card('rdv',fr(x.date)+' '+x.heure+' · '+x.nom+' · '+x.tel+(x.adresse?' · chez lui : '+x.adresse:''),'Annuler ce rendez-vous',()=>confirm('Annuler ?')&&call({action:'delete',id:x.id})));
+    r.dispos.sort(sort).forEach(x=>card('dispos',fr(x.date)+' de '+x.debut+' à '+x.fin,'Retirer',()=>call({action:'delete',id:x.id})));
+    r.relances.forEach(x=>card('relances',x.nom+' · '+x.tel,'Envoyer le SMS',()=>setTimeout(()=>confirm('SMS envoyé ?')&&call({action:'relance',tel:x.tel}),1000),'sms:'+x.tel+'&body='+encodeURIComponent('tu veux pas venir remettre tout ça au propre?🤷🏻 (Répondez STOP pour ne plus recevoir ces messages)')));
+  }catch(e){$('msg').textContent='Connexion impossible.'}
 }
-function open(r){
-  editing=r;warned='';sure=false;f.reset();$('msg').textContent='';
-  const v=r||{date:day,service:'Coupe',duree:30};
-  for(const e of f.elements)if(e.name)e.value=v[e.name]??'';
-  $('dt').textContent=r?'Modifier le rendez-vous':'Nouveau rendez-vous';
-  $('del').hidden=!r;$('ics').hidden=!(r&&downloads);$('del').textContent='Supprimer';
-  $('contact').hidden=!(r&&r.tel);
-  if(r&&r.tel){const t=r.tel.replace(/[^\d+]/g,'');$('call').href='tel:'+t;$('sms').href='sms:'+t}
-  $('dlg').showModal();
-}
-async function write(fn){
-  $('save').disabled=$('del').disabled=true;
-  try{await fn();$('dlg').close()}catch(e){$('msg').textContent='Non enregistré. Vérifiez la connexion et réessayez.'}
-  $('save').disabled=$('del').disabled=false;
-}
-f.onsubmit=e=>{
-  e.preventDefault();
-  const r=Object.fromEntries(new FormData(f));
-  if(!r.nom.trim()||!r.date||!r.heure){$('msg').textContent='Indiquez le nom, la date et l’heure.';return}
-  r.duree=+r.duree||30;
-  const clash=all.find(o=>o.date===r.date&&(!editing||o.id!==editing.id)&&mins(r.heure)<mins(o.heure)+ +o.duree&&mins(o.heure)<mins(r.heure)+r.duree);
-  const key=r.date+r.heure+r.duree;
-  if(clash&&warned!==key){warned=key;$('msg').textContent='Ce créneau chevauche '+clash.nom+' à '+clash.heure+'. Touchez Enregistrer à nouveau pour le garder.';return}
-  write(async()=>{await col.doc(editing?editing.id:'r'+Date.now()).set(r);day=r.date;render()});
-};
-$('del').onclick=()=>{
-  if(!sure){sure=true;$('del').textContent='Confirmer la suppression';return}
-  write(()=>col.doc(editing.id).delete());
-};
-$('add').onclick=()=>open(null);
-$('cancel').onclick=()=>$('dlg').close();
-$('day').onchange=e=>{if(e.target.value){day=e.target.value;render()}};
-function move(n){const d=new Date(day+'T12:00');d.setDate(d.getDate()+n);day=iso(d);render()}
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
-$('ics').onclick=async()=>{
-  const r=editing,esc=t=>String(t).replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,' ');
-  const stamp=d=>iso(d).replace(/-/g,'')+'T'+d.toTimeString().slice(0,8).replace(/:/g,'');
-  const start=new Date(r.date+'T'+r.heure),end=new Date(+start+r.duree*6e4);
-  const data=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//rdv-barber//FR','BEGIN:VEVENT','UID:'+r.id+'@rdv-barber','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+stamp(start),'DTEND:'+stamp(end),'SUMMARY:'+esc(r.nom+', '+r.service),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Rendez-vous barber','TRIGGER:-PT30M','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n');
-  try{await downloads.save({filename:'rdv-'+r.date+'.ics',data})}
-  catch(e){if(e.code!=='declined')$('msg').textContent='Rappel non créé. Essayez dans Safari.'}
-};
-downloads={async save({filename,data}){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.ics')?'text/calendar':'application/json'}));
-  a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
-}};
-function nextUp(){
-  const now=new Date(),n=mins(now.toTimeString());
-  const r=all.filter(x=>x.date===iso(now)&&mins(x.heure)>=n&&mins(x.heure)-n<=60).sort((a,b)=>a.heure.localeCompare(b.heure))[0];
-  $('next-up').hidden=!r;
-  if(r)$('next-up').textContent='🔔 Dans '+(mins(r.heure)-n)+' min : '+r.nom+', '+r.service;
-}
-setInterval(nextUp,30000);
-render();
-const KEY='zzbarber';
-let items=[],notify;
-const commit=next=>{localStorage.setItem(KEY,JSON.stringify(next));items=next;notify()};
-try{
-  items=JSON.parse(localStorage.getItem(KEY)||'[]');
-  col={doc:id=>({set:async r=>commit([...items.filter(x=>x.id!==id),{...r,id}]),delete:async()=>commit(items.filter(x=>x.id!==id))})};
-  notify=()=>{all=items;ready=true;$('status').textContent='';$('add').disabled=false;render();nextUp()};
-  notify();
-}catch(e){$('status').textContent='Impossible de lire les rendez-vous enregistrés sur cet appareil.'}
-$('backup').onclick=()=>downloads.save({filename:'zzbarber-sauvegarde-'+iso(new Date())+'.json',data:JSON.stringify(items)});
-$('restore').onclick=()=>$('file').click();
-$('file').onchange=async e=>{
-  try{
-    const list=JSON.parse(await e.target.files[0].text());
-    if(!list.every(r=>r.id&&r.nom&&r.date&&r.heure))throw 0;
-    const ids=new Set(list.map(r=>r.id));
-    commit([...items.filter(x=>!ids.has(x.id)),...list]);
-    $('status').textContent='Sauvegarde restaurée.';
-  }catch(x){$('status').textContent='Ce fichier n’est pas une sauvegarde ZzBarber.'}
-  e.target.value='';
-};
-navigator.serviceWorker?.register('sw.js');
-</script>
-</body>
-</html>
+$('login').onsubmit=e=>{e.preventDefault();code=$('code').value;call({action:'list'})};
+$('f').onsubmit=e=>{e.preventDefault();if($('fin').value<=$('debut').value){$('msg').textContent='L’heure de fin doit être après le début.';return}call({action:'dispo',date:$('date').value,debut:$('debut').value,fin:$('fin').value})};
+if(code)call({action:'list'});
+</script></body></html>
