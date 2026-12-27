@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClnBarber</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClnBarber</title><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>*{box-sizing:border-box}body{margin:0 auto;max-width:480px;padding:16px;background:#fff;color:#14211b;font:16px/1.4 -apple-system,sans-serif;color-scheme:light}
 h1 b{color:#006039}h2{margin-top:28px;border-bottom:3px solid #006039}input,select,button,.btn{width:100%;font:inherit;color:#14211b;background:#fff;border:1px solid #b9cdc3;border-radius:14px;padding:12px;margin-top:6px;min-height:48px}
 button,.btn{color:#fff;background:#006039;border-color:#006039;font-weight:600;display:block;text-align:center;text-decoration:none}label{display:block;margin-top:12px}input[type=checkbox]{width:auto;min-height:0;margin-right:8px}.card{background:#eef5f1;border-left:4px solid #006039;border-radius:14px;padding:12px;margin-top:10px;overflow-wrap:anywhere}[hidden]{display:none}body{background:#eef1f0;padding-top:0}
@@ -7,23 +7,30 @@ h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;font-weight:800}
 h1{font-size:2.3rem;margin:8px 0 20px}h2{font-size:1.7rem;border-bottom:1px solid #cfd8d5;padding-bottom:4px}h3{font-size:1.3rem;text-transform:capitalize;margin:18px 0 0}
 input,select{border-color:#cfd8d5;border-radius:10px}button,.btn{border-radius:10px}
 .card{background:#fff;border:1px solid #cfd8d5;border-left:4px solid #006039;border-radius:10px}
-</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><form id="login"><label>Code pro<input id="code" type="password"></label><button>Entrer</button></form><p id="msg" role="status"></p>
+</style><link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet"></head><body><h1><img src="icon-180.png" alt="" width="52" height="52" style="border-radius:12px;vertical-align:middle;margin-right:10px"><b>Cln</b>Barber</h1><form id="login"><label>Identifiant<input id="u" autocapitalize="none" autocomplete="username"></label><label>Mot de passe<input id="p" type="password"></label><button>Se connecter</button>
+<label>Pour créer un compte : code d’invitation<input id="invite" autocapitalize="none"></label><button type="button" id="signup">Créer mon compte</button></form><form id="perso"><label>Autre barber : collez votre lien Google (/exec)<input id="exec" autocapitalize="none"></label><button>Utiliser mon compte Google</button></form><p id="msg" role="status"></p>
 <div id="app" hidden><h2>Mon emploi du temps</h2><div id="rdv"></div>
 <h2>Mes disponibilités</h2><form id="f"><label>Jour<input type="date" id="date" required></label><label>De<input type="time" id="debut" required></label><label>À<input type="time" id="fin" required></label><button>Ajouter ce jour</button></form><div id="dispos"></div>
+<h2>Mes réglages</h2><form id="reg"><label>Nom affiché<input id="x_nom" type="text"></label><label>Mon adresse<input id="x_adresse" type="text"></label><label>Prix chez moi (€)<input id="x_ps" type="number"></label><label>Prix à domicile (€)<input id="x_pd" type="number"></label><label>Durée chez moi (min)<input id="x_ds" type="number"></label><label>Durée à domicile (min)<input id="x_dd" type="number"></label><button>Enregistrer mes réglages</button></form><p class="card">Mon lien client :<br><a id="lien" style="color:#006039"></a></p><button type="button" id="logout">Se déconnecter</button>
 <h2>À relancer</h2><div id="relances"></div></div><script src="config.js"></script><script>
+const sid=(new URLSearchParams(location.search).get('s')||'').replace(/[^\w-]/g,'');
+const URL_API=sid?'https://script.google.com/macros/s/'+sid+'/exec':API;
 const $=i=>document.getElementById(i);
-const api=async q=>(await fetch(API,{method:'POST',body:JSON.stringify(q)})).json();
+const api=async q=>(await fetch(URL_API,{method:'POST',body:JSON.stringify(q)})).json();
 const fr=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-let code='';try{code=localStorage.getItem('zzcode')||''}catch(e){}
+let cred={};try{cred=JSON.parse(localStorage.getItem('clncompte'+sid))||{}}catch(e){}
 function card(box,text,label,fn,href){
   const d=document.createElement('div');d.className='card';d.textContent=text;
   const b=document.createElement(href?'a':'button');b.textContent=label;b.className='btn';if(href)b.href=href;b.onclick=fn;d.append(b);$(box).append(d)}
 async function call(q){
   $('msg').textContent='Chargement…';
-  try{const r=await api({...q,code});
+  try{const r=await api({...cred,...q});
     if(r.error){$('msg').textContent=r.error;return}
-    try{localStorage.setItem('zzcode',code)}catch(e){}
-    $('login').hidden=true;$('app').hidden=false;$('msg').textContent='';
+    try{localStorage.setItem('clncompte'+sid,JSON.stringify(cred))}catch(e){}
+    $('login').hidden=$('perso').hidden=true;$('app').hidden=false;$('msg').textContent='';
+    const pr=r.profil,v={nom:pr.nom,adresse:pr.adresse,ps:pr.prix.salon,pd:pr.prix.domicile,ds:pr.duree.salon,dd:pr.duree.domicile};
+    for(const k in v)$('x_'+k).value=v[k];
+    $('lien').href=$('lien').textContent=new URL('reserver.html?'+(sid?'s='+sid+'&':'')+'b='+pr.u,location.href).href;
     for(const k of ['rdv','dispos','relances'])$(k).replaceChildren();
     const sort=(a,b)=>(a.date+(a.heure||'')).localeCompare(b.date+(b.heure||''));
     let jour='';
@@ -37,7 +44,12 @@ async function call(q){
     r.relances.forEach(x=>card('relances',x.nom+' · '+x.tel,'Envoyer le SMS',()=>setTimeout(()=>confirm('SMS envoyé ?')&&call({action:'relance',tel:x.tel}),1000),'sms:'+x.tel+'&body='+encodeURIComponent('tu veux pas venir remettre tout ça au propre?🤷🏻 (Répondez STOP pour ne plus recevoir ces messages)')));
   }catch(e){$('msg').textContent='Connexion impossible.'}
 }
-$('login').onsubmit=e=>{e.preventDefault();code=$('code').value;call({action:'list'})};
+const creds=()=>cred={u:$('u').value.trim().toLowerCase(),p:$('p').value};
+$('login').onsubmit=e=>{e.preventDefault();creds();call({action:'list'})};
+$('signup').onclick=()=>{creds();call({action:'signup',invite:$('invite').value.trim()})};
+$('perso').onsubmit=e=>{e.preventDefault();const m=$('exec').value.trim().match(/^https:\/\/script\.google\.com\/macros\/s\/([\w-]+)\/exec$/);if(m)location.search='?s='+m[1];else $('msg').textContent='Ce lien n’est pas valide.'};
+$('reg').onsubmit=e=>{e.preventDefault();const q={action:'reglages'};for(const k of ['nom','adresse','ps','pd','ds','dd'])q[k]=$('x_'+k).value;call(q)};
+$('logout').onclick=()=>{try{localStorage.removeItem('clncompte'+sid)}catch(e){}location.reload()};
 $('f').onsubmit=e=>{e.preventDefault();if($('fin').value<=$('debut').value){$('msg').textContent='L’heure de fin doit être après le début.';return}call({action:'dispo',date:$('date').value,debut:$('debut').value,fin:$('fin').value})};
-if(code)call({action:'list'});
+if(cred.u)call({action:'list'});
 </script></body></html>
